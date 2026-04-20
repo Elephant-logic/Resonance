@@ -1,0 +1,16 @@
+{
+  "name": "vbm-oasis",
+  "version": "1.0.0",
+  "description": "VBM OASIS — Infinite Lattice Multiplayer World",
+  "main": "vbm-start.js",
+  "scripts": {
+    "start": "node vbm-start.js",
+    "build": "echo VBM OASIS ready"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}

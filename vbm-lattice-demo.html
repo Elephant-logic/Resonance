@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>VBM · LATTICE UNIFIED</title>
+<style>
+:root{--gold:#c8a96e;--teal:#4ecdc4;--void:#000008;--dim:rgba(140,180,255,.42);--line:rgba(80,130,255,.13)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--void);font-family:'Courier New',monospace;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#intro{position:fixed;inset:0;z-index:300;background:var(--void);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 1.4s}
+#intro.gone{opacity:0;pointer-events:none}
+.ey{font-size:clamp(8px,1vw,11px);letter-spacing:.7em;color:rgba(80,130,255,.22);margin-bottom:20px}
+.tt{font-size:clamp(28px,5vw,62px);font-weight:100;letter-spacing:.14em;text-align:center;background:linear-gradient(120deg,#fff 0%,var(--gold) 35%,var(--teal) 65%,#fff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;background-size:250%;animation:sh 5s linear infinite;line-height:1.1}
+@keyframes sh{0%{background-position:0%}100%{background-position:250%}}
+.td{font-size:clamp(7px,.8vw,9px);letter-spacing:.25em;color:rgba(80,130,255,.18);margin-top:12px;text-align:center;line-height:2.4}
+.ipr{width:200px;height:1px;background:rgba(80,130,255,.07);margin-top:28px}
+.ipb{height:100%;background:linear-gradient(90deg,var(--teal),var(--gold));width:0%;transition:width .4s}
+.ist{font-size:8px;letter-spacing:.18em;color:rgba(80,130,255,.18);margin-top:9px;min-height:14px;text-align:center}
+.itp{font-size:9px;letter-spacing:.32em;color:rgba(0,255,160,.38);margin-top:28px;opacity:0;transition:opacity .8s;animation:bk 1.8s ease-in-out infinite}
+.itp.show{opacity:1}
+@keyframes bk{0%,100%{opacity:.3}50%{opacity:1}}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:20}
+#info{position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:2px}
+.ir{font-size:8px;letter-spacing:.1em;color:rgba(80,130,255,.28)}
+.ir b{color:rgba(140,200,255,.52);font-weight:400}
+.ir.hi b{color:var(--teal)}
+#envnav{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:5px;pointer-events:all}
+.ebt{font:7.5px 'Courier New',monospace;letter-spacing:.12em;color:var(--dim);background:rgba(0,1,14,.8);border:1px solid var(--line);padding:5px 11px;border-radius:2px;cursor:pointer;transition:all .15s;text-align:right}
+.ebt:hover,.ebt.active{color:var(--teal);border-color:rgba(78,205,196,.3)}
+.ebt.active::after{content:' ◉';color:var(--teal)}
+#posdisp{position:absolute;right:14px;bottom:80px;text-align:right}
+.pd{font-size:7px;letter-spacing:.08em;color:rgba(80,130,255,.18)}
+.pd span{color:rgba(140,180,255,.3)}
+#ctrl-hint{position:absolute;bottom:14px;left:14px;font-size:7px;letter-spacing:.1em;color:rgba(60,100,200,.2);line-height:2.6}
+#toolbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;pointer-events:all;background:rgba(0,0,10,.84);border:1px solid var(--line);padding:6px 12px;border-radius:4px;backdrop-filter:blur(14px);flex-wrap:wrap;justify-content:center;max-width:96vw}
+.ctrl{display:flex;flex-direction:column;align-items:center;gap:3px;font:7px 'Courier New',monospace;letter-spacing:.1em;color:rgba(80,130,255,.28)}
+input[type=range]{width:52px;accent-color:var(--teal);-webkit-appearance:none;appearance:none;height:2px;background:rgba(80,140,255,.15);border-radius:1px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:7px;border-radius:50%;background:var(--teal);cursor:pointer}
+.vs{width:1px;height:16px;background:var(--line)}
+.tb{font:7.5px 'Courier New',monospace;letter-spacing:.1em;color:var(--dim);background:transparent;border:1px solid var(--line);padding:4px 10px;border-radius:2px;cursor:pointer;transition:all .12s}
+.tb:hover,.tb.on{color:var(--teal);border-color:rgba(78,205,196,.3)}
+#ply-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,1,14,.96);border:1px solid var(--line);border-radius:8px;padding:24px 28px;z-index:100;display:none;min-width:300px;backdrop-filter:blur(16px)}
+#ply-panel.show{display:block}
+#ply-panel h3{font-size:10px;letter-spacing:.3em;color:var(--teal);margin-bottom:14px;font-weight:400}
+.pl{font-size:8px;letter-spacing:.1em;color:var(--dim);margin-bottom:5px}
+.pi{width:100%;background:rgba(0,0,16,.8);border:1px solid var(--line);color:var(--dim);font:8px 'Courier New',monospace;padding:6px 10px;border-radius:3px;outline:none;margin-bottom:10px}
+.close-btn{position:absolute;top:10px;right:12px;background:none;border:none;color:var(--dim);font-size:14px;cursor:pointer}
+.ply-prog{width:100%;height:2px;background:rgba(80,130,255,.1);border-radius:1px;overflow:hidden;display:none;margin-top:8px}
+.ply-prog.show{display:block}
+.ply-fill{height:100%;background:var(--teal);width:0%;transition:width .4s}
+.ply-status{font-size:7.5px;letter-spacing:.1em;color:rgba(80,130,255,.3);margin-top:6px;min-height:12px}
+#scene-title{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:50;opacity:0;transition:opacity .8s}
+#scene-title.show{opacity:1}
+#sn{font-size:clamp(18px,3vw,36px);font-weight:200;letter-spacing:.25em;color:#fff}
+#ss{font-size:8px;letter-spacing:.25em;color:rgba(140,180,255,.3);margin-top:8px}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:10;background:radial-gradient(ellipse,rgba(78,205,196,.08),transparent 65%);opacity:0;transition:opacity .06s}
+#xhair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:15;width:12px;height:12px}
+#xhair::before,#xhair::after{content:'';position:absolute;background:rgba(78,205,196,.5)}
+#xhair::before{width:12px;height:1px;top:5px;left:0}
+#xhair::after{width:1px;height:12px;top:0;left:5px}
+#fallback{display:none;position:fixed;inset:0;z-index:400;background:#000;align-items:center;justify-content:center;flex-direction:column;gap:20px}
+#fallback.show{display:flex}
+#fallback h2{color:#f97;font-size:18px;font-weight:300;letter-spacing:.1em}
+#fallback p{color:var(--dim);font-size:11px;max-width:380px;text-align:center;line-height:2}
+#fallback code{color:var(--teal)}
+</style>
+</head>
+<body>
+<div id="intro">
+  <div class="ey">VBM · INFINITE LATTICE UNIFIED ENGINE</div>
+  <div class="tt">REALITY IS<br>A FUNCTION</div>
+  <div class="td">
+    FLOWER OF LIFE AS COORDINATE SYSTEM · VISIBILITY FUNCTIONS DECIDE WHAT EXISTS<br>
+    ECS PHYSICS · GPU MUTATION · GAUSSIAN RENDER · SPATIAL AUDIO · PLY OVERLAY
+  </div>
+  <div class="ipr"><div class="ipb" id="ibar"></div></div>
+  <div class="ist" id="ist">BUILDING THE UNIVERSE</div>
+  <div class="itp" id="itp">CLICK TO ENTER · WASD TO WALK THROUGH THE LATTICE</div>
+</div>
+<div id="scene-title"><div id="sn"></div><div id="ss"></div></div>
+<canvas id="c"></canvas>
+<div id="flash"></div>
+<div id="xhair"></div>
+<div id="hud">
+  <div id="info">
+    <div class="ir hi">LATTICE UNIFIED <b id="h-env">LANDSCAPE</b></div>
+    <div class="ir">CELLS <b id="h-cells">—</b> · SPLATS <b id="h-sp">—</b></div>
+    <div class="ir">SCALE <b id="h-scale">1.0×</b> · <b id="h-ms">—</b>ms</div>
+    <div class="ir">FPS <b id="h-fps">—</b></div>
+    <div class="ir" id="ply-row" style="display:none">PLY <b id="h-ply">—</b></div>
+  </div>
+  <div id="envnav">
+    <div class="ebt active" data-env="landscape">LANDSCAPE</div>
+    <div class="ebt" data-env="cave">CAVE</div>
+    <div class="ebt" data-env="cathedral">CATHEDRAL</div>
+    <div class="ebt" data-env="crystal">CRYSTAL</div>
+    <div class="ebt" data-env="cosmos">COSMOS</div>
+    <div class="ebt" data-env="fractal">FRACTAL</div>
+    <div class="ebt" data-env="resonanceField">RESONANCE</div>
+    <div class="ebt" data-env="growing">GROWING</div>
+  </div>
+  <div id="posdisp">
+    <div class="pd">X <span id="p-x">0.0</span></div>
+    <div class="pd">Y <span id="p-y">0.0</span></div>
+    <div class="pd">Z <span id="p-z">0.0</span></div>
+  </div>
+  <div id="ctrl-hint">
+    WASD · walk<br>mouse · look<br>space · up<br>shift · down<br>
+    click · inject energy<br>E · blast<br>[ ] · zoom<br>
+    T · next env<br>A · audio<br>P · load .ply
+  </div>
+  <div id="toolbar">
+    <div class="ctrl">DENSITY<input type="range" id="sl-density" min="0.05" max="1.0" step="0.05" value="0.35"></div>
+    <div class="ctrl">RADIUS<input type="range" id="sl-radius" min="6" max="28" step="1" value="18"></div>
+    <div class="ctrl">BLOOM<input type="range" id="sl-bloom" min="0" max="4" step=".1" value="1.4"></div>
+    <div class="ctrl">GRAIN<input type="range" id="sl-grain" min="0" max=".05" step=".001" value="0.016"></div>
+    <div class="ctrl">SAT<input type="range" id="sl-sat" min=".5" max="2.5" step=".05" value="1.6"></div>
+    <div class="ctrl" id="ply-blend-wrap" style="display:none">PLY BLEND<input type="range" id="sl-ply" min="0" max="1" step=".05" value="0"></div>
+    <div class="vs"></div>
+    <button class="tb" id="btn-blast">⚡ BLAST</button>
+    <button class="tb" id="btn-audio">♪ AUDIO</button>
+    <button class="tb" id="btn-zin">+ ZOOM</button>
+    <button class="tb" id="btn-zout">− ZOOM</button>
+    <button class="tb" id="btn-ply">⬆ SCENE</button>
+    <button class="tb" id="btn-trans">⟳ ENV</button>
+  </div>
+</div>
+<div id="ply-panel">
+  <button class="close-btn" id="ply-close">✕</button>
+  <h3>LOAD REAL SCENE INTO LATTICE</h3>
+  <div class="pl">Choose a .ply file — or drag it onto the canvas</div>
+  <input type="file" id="ply-in" accept=".ply" class="pi" style="padding:5px">
+  <div class="pl" style="margin-top:6px">POSITION IN WORLD (where the scene sits in the lattice)</div>
+  <input type="number" id="ply-x" class="pi" value="0" placeholder="X offset (left/right)">
+  <input type="number" id="ply-y" class="pi" value="0" placeholder="Y offset (up/down)">
+  <input type="number" id="ply-z" class="pi" value="0" placeholder="Z offset (forward/back)">
+  <div class="ply-prog" id="ply-prog"><div class="ply-fill" id="ply-fill"></div></div>
+  <div class="ply-status" id="ply-status"></div>
+</div>
+<div id="fallback">
+  <h2>WebGPU unavailable</h2>
+  <p>Requires <strong>Chrome 113+</strong> with hardware acceleration.<br>
+  <code>chrome://settings → System → Hardware acceleration</code></p>
+</div>
+<script type="module">
+import { VBMLatticeUnified } from './vbm-lattice-unified.js'
+import { Environments }      from './vbm-lattice.js'
+
+const canvas=document.getElementById('c')
+const dpr=()=>Math.min(devicePixelRatio,2)
+function resize(){const d=dpr();canvas.width=(innerWidth*d)|0;canvas.height=(innerHeight*d)|0;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'}
+resize();window.addEventListener('resize',resize)
+
+let engine,audioOn=false,currentEnv='landscape'
+const envList=Object.keys(Environments).filter(k=>k!=='void')
+let envIdx=0
+
+const ENV_INFO={
+  landscape:{name:'LANDSCAPE',sub:'ORGANIC TERRAIN · NOISE HEIGHT FIELD · WALK IN ANY DIRECTION FOREVER'},
+  cave:{name:'CAVE',sub:'HOLLOW SPHERE · YOU ARE INSIDE THE GEOMETRY'},
+  cathedral:{name:'CATHEDRAL',sub:'SACRED ARCHES · COLUMNS FROM COORDINATE INTERVALS'},
+  crystal:{name:'CRYSTAL',sub:'VBM FACETS · DIGITAL ROOTS SHAPE THE FORM'},
+  cosmos:{name:'COSMOS',sub:'GALAXY ARMS · THE DOUBLING CIRCUIT AS SPACE'},
+  fractal:{name:'FRACTAL',sub:'SELF-SIMILAR · SAME PATTERN AT EVERY ZOOM LEVEL'},
+  resonanceField:{name:'RESONANCE',sub:'GEOMETRY IS THE PHYSICS · VISIBLE WHERE RESONANCE OCCURS'},
+  growing:{name:'GROWING',sub:'TIME IS THE ARCHITECT · ORGANISM FROM MATHEMATICS'},
+}
+
+function setP(p,m){document.getElementById('ibar').style.width=p+'%';document.getElementById('ist').textContent=m}
+const flash=document.getElementById('flash');let fT
+function doFlash(){flash.style.opacity='.12';clearTimeout(fT);fT=setTimeout(()=>flash.style.opacity='0',90)}
+let titleT
+function showTitle(name,sub){
+  clearTimeout(titleT)
+  document.getElementById('sn').textContent=name
+  document.getElementById('ss').textContent=sub
+  const el=document.getElementById('scene-title');el.classList.add('show')
+  titleT=setTimeout(()=>el.classList.remove('show'),3500)
+  document.getElementById('h-env').textContent=name
+}
+
+async function init(){
+  try{
+    setP(5,'REQUESTING GPU')
+    engine=await VBMLatticeUnified.create(canvas,{
+      viewRadius:18,cellSize:1.0,scale:1.0,density:0.35,
+      environment:'landscape',startPos:[0,4,0],
+    })
+    setP(90,'COMPILING SHADERS')
+    await new Promise(r=>setTimeout(r,0))
+    setP(100,'READY')
+
+    engine.onStats=s=>{
+      if(s.cells!==undefined)document.getElementById('h-cells').textContent=(s.cells||0).toLocaleString()
+      if(s.splats!==undefined)document.getElementById('h-sp').textContent=(s.splats||0).toLocaleString()
+      if(s.buildMs!==undefined)document.getElementById('h-ms').textContent=s.buildMs+'ms'
+      if(s.scale!==undefined)document.getElementById('h-scale').textContent=(s.scale||1).toFixed(2)+'×'
+      if(s.fps!==undefined)document.getElementById('h-fps').textContent=s.fps
+      if(s.pos){const[x,y,z]=s.pos;document.getElementById('p-x').textContent=x.toFixed(1);document.getElementById('p-y').textContent=y.toFixed(1);document.getElementById('p-z').textContent=z.toFixed(1)}
+    }
+    engine.onResonance=()=>doFlash()
+    engine.onEnvChange=name=>{
+      document.querySelectorAll('.ebt').forEach(b=>b.classList.toggle('active',b.dataset.env===name))
+      const i=ENV_INFO[name]??{name:name.toUpperCase(),sub:''}
+      showTitle(i.name,i.sub)
+    }
+
+    engine.start()
+    await new Promise(r=>setTimeout(r,300))
+    document.getElementById('itp').classList.add('show')
+    const dismiss=()=>{
+      document.getElementById('intro').classList.add('gone')
+      showTitle('LANDSCAPE','ORGANIC TERRAIN · NOISE HEIGHT FIELD · WALK IN ANY DIRECTION FOREVER')
+    }
+    document.getElementById('intro').addEventListener('click',dismiss,{once:true})
+    setTimeout(dismiss,5000)
+  }catch(err){
+    console.error(err)
+    document.getElementById('fallback').classList.add('show')
+    document.getElementById('intro').classList.add('gone')
+  }
+}
+
+async function toggleAudio(){
+  if(!audioOn){await engine.initAudio();audioOn=true;document.getElementById('btn-audio').classList.add('on');document.getElementById('btn-audio').textContent='♪ MUTE'}
+  else{audioOn=false;engine._audio?.fadeOut();document.getElementById('btn-audio').classList.remove('on');document.getElementById('btn-audio').textContent='♪ AUDIO'}
+}
+
+async function switchEnv(name){
+  currentEnv=name
+  document.querySelectorAll('.ebt').forEach(b=>b.classList.toggle('active',b.dataset.env===name))
+  await engine.switchEnvironment(name,true)
+}
+
+document.getElementById('ply-in').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return
+  document.getElementById('ply-status').textContent='PARSING PLY...'
+  document.getElementById('ply-prog').classList.add('show')
+  document.getElementById('ply-fill').style.width='20%'
+  try{
+    const ox=+document.getElementById('ply-x').value||0
+    const oy=+document.getElementById('ply-y').value||0
+    const oz=+document.getElementById('ply-z').value||0
+    document.getElementById('ply-fill').style.width='60%'
+    const data=await engine.loadPLY(f,ox,oy,oz)
+    document.getElementById('ply-fill').style.width='100%'
+    document.getElementById('ply-status').textContent=`LOADED · ${data.count.toLocaleString()} SPLATS`
+    document.getElementById('ply-row').style.display='block'
+    document.getElementById('h-ply').textContent=f.name.replace('.ply','').toUpperCase()
+    document.getElementById('ply-blend-wrap').style.display='flex'
+    setTimeout(()=>document.getElementById('ply-panel').classList.remove('show'),1200)
+  }catch(err){document.getElementById('ply-status').textContent='ERROR: '+err.message;console.error(err)}
+})
+
+canvas.addEventListener('dragover',e=>e.preventDefault())
+canvas.addEventListener('drop',e=>{
+  e.preventDefault()
+  const f=e.dataTransfer.files[0]
+  if(f?.name.endsWith('.ply')){document.getElementById('ply-panel').classList.add('show');document.getElementById('ply-in').dispatchEvent(Object.assign(new Event('change'),{target:{files:[f]}}))}
+})
+
+document.getElementById('sl-density').addEventListener('input',e=>{if(engine)engine.density=+e.target.value})
+document.getElementById('sl-radius').addEventListener('input',e=>{if(engine)engine.viewRadius=+e.target.value})
+document.getElementById('sl-bloom').addEventListener('input',e=>{if(engine)engine.bloom=+e.target.value})
+document.getElementById('sl-grain').addEventListener('input',e=>{if(engine)engine.grain=+e.target.value})
+document.getElementById('sl-sat').addEventListener('input',e=>{if(engine)engine.sat=+e.target.value})
+document.getElementById('sl-ply').addEventListener('input',e=>{if(engine)engine.plyBlend=+e.target.value})
+document.getElementById('btn-blast').addEventListener('click',()=>{engine?.blastAll(0.5);doFlash()})
+document.getElementById('btn-audio').addEventListener('click',toggleAudio)
+document.getElementById('btn-zin').addEventListener('click',()=>{engine?.zoom(0.6);showTitle('ZOOM IN ×'+engine.lattice.scale.toFixed(2),'SUB-LATTICE EMERGING')})
+document.getElementById('btn-zout').addEventListener('click',()=>{engine?.zoom(1.8);showTitle('ZOOM OUT ×'+engine.lattice.scale.toFixed(2),'MACRO STRUCTURE VISIBLE')})
+document.getElementById('btn-ply').addEventListener('click',()=>document.getElementById('ply-panel').classList.toggle('show'))
+document.getElementById('ply-close').addEventListener('click',()=>document.getElementById('ply-panel').classList.remove('show'))
+document.getElementById('btn-trans').addEventListener('click',()=>{envIdx=(envIdx+1)%envList.length;switchEnv(envList[envIdx])})
+document.querySelectorAll('.ebt').forEach(b=>b.addEventListener('click',()=>switchEnv(b.dataset.env)))
+
+window.addEventListener('keydown',e=>{
+  if(e.key==='[')engine?.zoom(0.65)
+  if(e.key===']')engine?.zoom(1.5)
+  if(e.key.toLowerCase()==='e'){engine?.blastAll(0.5);doFlash()}
+  if(e.key.toLowerCase()==='a')toggleAudio()
+  if(e.key.toLowerCase()==='p')document.getElementById('ply-panel').classList.toggle('show')
+  if(e.key.toLowerCase()==='t'){envIdx=(envIdx+1)%envList.length;switchEnv(envList[envIdx])}
+  if(e.key>='1'&&e.key<='8'){const i=+e.key-1;if(envList[i])switchEnv(envList[i])}
+  if(e.key==='Escape')document.getElementById('ply-panel').classList.remove('show')
+})
+
+init()
+</script>
+</body>
+</html>

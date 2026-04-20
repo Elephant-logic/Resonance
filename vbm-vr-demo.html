@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>VBM · RESONANCE FIELD VR</title>
+<style>
+:root{
+  --gold:#c8a96e;--teal:#4ecdc4;--void:#000008;
+  --dim:rgba(140,180,255,.45);--line:rgba(80,130,255,.14);
+  --fam:rgba(78,205,196,.7);--danger:#f97;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--void);touch-action:none;font-family:'Courier New',monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+
+/* ── INTRO / LOADING ── */
+#intro{
+  position:fixed;inset:0;z-index:300;
+  background:var(--void);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:0;
+  transition:opacity 1.4s ease;
+}
+#intro.gone{opacity:0;pointer-events:none}
+.ey{font-size:clamp(9px,1.1vw,12px);letter-spacing:.7em;color:rgba(80,130,255,.28);margin-bottom:26px}
+.tt{
+  font-size:clamp(38px,7vw,88px);font-weight:100;letter-spacing:.12em;text-align:center;
+  background:linear-gradient(120deg,#fff 0%,var(--gold) 35%,var(--teal) 65%,#fff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  background-size:250%;animation:sh 5s linear infinite;line-height:1;
+}
+@keyframes sh{0%{background-position:0%}100%{background-position:250%}}
+.ts{font-size:clamp(8px,.85vw,10px);letter-spacing:.3em;color:rgba(80,130,255,.25);margin-top:16px;text-align:center}
+.ipr{width:200px;height:1px;background:rgba(80,130,255,.08);margin-top:34px}
+.ipb{height:100%;background:linear-gradient(90deg,var(--teal),var(--gold));width:0%;transition:width .5s}
+.ist{font-size:8px;letter-spacing:.2em;color:rgba(80,130,255,.2);margin-top:9px;min-height:14px}
+.isc{font-size:9px;letter-spacing:.18em;color:rgba(0,255,160,.25);margin-top:4px;min-height:14px}
+.itp{font-size:9px;letter-spacing:.35em;color:rgba(0,255,160,.45);margin-top:34px;opacity:0;transition:opacity .8s;animation:bk 1.8s ease-in-out infinite}
+.itp.show{opacity:1}
+@keyframes bk{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* ── VR BUTTON — the star of the show ── */
+#vr-btn-wrap{
+  position:fixed;bottom:100px;left:50%;transform:translateX(-50%);
+  z-index:50;display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+#vr-btn{
+  display:flex;align-items:center;gap:12px;
+  background:linear-gradient(135deg,rgba(78,205,196,.12),rgba(200,169,110,.08));
+  border:1px solid rgba(78,205,196,.4);
+  color:var(--teal);font:12px 'Courier New',monospace;letter-spacing:.3em;
+  padding:16px 36px;border-radius:40px;cursor:pointer;
+  transition:all .2s;position:relative;overflow:hidden;
+  box-shadow:0 0 40px rgba(78,205,196,.15), inset 0 0 20px rgba(78,205,196,.05);
+}
+#vr-btn:hover{
+  background:linear-gradient(135deg,rgba(78,205,196,.2),rgba(200,169,110,.12));
+  box-shadow:0 0 60px rgba(78,205,196,.3), inset 0 0 30px rgba(78,205,196,.1);
+  transform:scale(1.02);
+}
+#vr-btn:active{transform:scale(.98)}
+#vr-btn.active{
+  color:#f97;border-color:rgba(249,119,90,.5);
+  background:linear-gradient(135deg,rgba(249,119,90,.1),rgba(200,0,0,.05));
+  box-shadow:0 0 40px rgba(249,119,90,.2);
+  animation:none;
+}
+#vr-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(78,205,196,.08),transparent);
+  animation:sweep 2.5s linear infinite;
+}
+@keyframes sweep{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.vr-icon{font-size:20px}
+#vr-not-supported{
+  font-size:9px;letter-spacing:.15em;color:rgba(249,119,90,.5);
+  display:none;text-align:center;max-width:280px;line-height:1.8;
+}
+#vr-not-supported.show{display:block}
+
+/* ── HEX FACE panel (appears after VR entry) ── */
+#hex-face-panel{
+  position:fixed;bottom:175px;left:50%;transform:translateX(-50%);
+  z-index:50;display:none;flex-direction:column;align-items:center;gap:8px;
+  pointer-events:all;
+}
+#hex-face-panel.show{display:flex}
+
+#hex-face-btn{
+  display:flex;align-items:center;gap:10px;
+  background:rgba(0,1,18,.85);border:1px solid rgba(78,205,196,.3);
+  color:rgba(78,205,196,.7);font:10px 'Courier New',monospace;letter-spacing:.25em;
+  padding:12px 28px;border-radius:30px;cursor:pointer;transition:all .2s;
+  backdrop-filter:blur(10px);
+}
+#hex-face-btn:hover{
+  border-color:rgba(78,205,196,.6);color:var(--teal);
+  background:rgba(78,205,196,.08);
+}
+#hex-face-btn.on{
+  border-color:rgba(200,169,110,.5);color:var(--gold);
+  background:rgba(200,169,110,.06);
+  animation:hexPulse 2s ease-in-out infinite;
+}
+@keyframes hexPulse{0%,100%{box-shadow:0 0 12px rgba(200,169,110,.1)}50%{box-shadow:0 0 28px rgba(200,169,110,.3)}}
+
+#mr-btn{
+  font:8px 'Courier New',monospace;letter-spacing:.18em;
+  color:rgba(80,130,255,.35);background:rgba(0,1,14,.7);
+  border:1px solid rgba(80,130,255,.12);
+  padding:5px 14px;border-radius:16px;cursor:pointer;transition:all .2s;
+}
+#mr-btn:hover{color:var(--teal);border-color:rgba(78,205,196,.25)}
+#mr-btn.on{color:var(--teal);border-color:rgba(78,205,196,.35);background:rgba(78,205,196,.05)}
+
+#hex-status{
+  font:7.5px 'Courier New',monospace;letter-spacing:.12em;
+  color:rgba(80,130,255,.25);text-align:center;
+}
+
+/* Camera crop controls (shown when hex face active) */
+#crop-controls{
+  display:none;flex-direction:column;align-items:center;gap:4px;
+  background:rgba(0,1,14,.8);border:1px solid var(--line);
+  padding:10px 16px;border-radius:6px;
+}
+#crop-controls.show{display:flex}
+.crop-row{display:flex;align-items:center;gap:8px;font:7px 'Courier New',monospace;letter-spacing:.1em;color:rgba(80,130,255,.3)}
+.crop-row input[type=range]{width:80px;accent-color:var(--teal)}
+
+#scorebar{
+  position:absolute;top:0;left:0;right:0;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  padding:14px 18px;
+  background:linear-gradient(rgba(0,0,8,.75),transparent);
+}
+.sb{display:flex;flex-direction:column;gap:1px}
+.sl{font-size:7px;letter-spacing:.2em;color:rgba(80,130,255,.28)}
+.sv{font-size:19px;color:var(--gold);letter-spacing:.05em;line-height:1}
+.sv.t{color:var(--teal)}.sv.s{font-size:10px;color:var(--dim)}
+
+#lives{display:flex;gap:4px;align-items:center;padding-top:3px}
+.lp{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 4px var(--teal);transition:all .3s}
+.lp.dead{background:rgba(78,205,196,.1);box-shadow:none}
+
+#combo-tr{width:70px;height:2px;background:rgba(80,130,255,.1);margin-top:3px;border-radius:1px;overflow:hidden}
+#combo-fi{height:100%;background:var(--teal);width:0%;transition:width .08s}
+
+#stats-tr{position:absolute;top:14px;right:18px;display:flex;flex-direction:column;gap:2px;align-items:flex-end}
+.st{font-size:7.5px;letter-spacing:.1em;color:rgba(80,130,255,.28)}
+.st b{color:rgba(140,200,255,.55);font-weight:400}
+
+/* Field energy */
+#fb{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
+#ft{width:160px;height:2px;background:rgba(80,130,255,.1);border-radius:1px;overflow:hidden}
+#ff{height:100%;background:linear-gradient(90deg,var(--teal),var(--gold));width:0%;transition:width .1s}
+.fl{font-size:7px;letter-spacing:.15em;color:rgba(80,130,255,.22)}
+
+/* VBM wheel */
+#wh{position:absolute;bottom:14px;right:18px;width:72px;height:72px}
+
+/* Score pop */
+#pop{position:fixed;top:38%;left:50%;transform:translateX(-50%);
+  font-size:22px;color:var(--gold);letter-spacing:.06em;
+  pointer-events:none;z-index:100;opacity:0}
+#pop.show{animation:pAnim .7s ease-out forwards}
+@keyframes pAnim{
+  0%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+  60%{opacity:1;transform:translateX(-50%) translateY(-28px) scale(1.06)}
+  100%{opacity:0;transform:translateX(-50%) translateY(-46px) scale(.9)}
+}
+#resflash{position:fixed;inset:0;pointer-events:none;z-index:10;
+  background:radial-gradient(ellipse,rgba(78,205,196,.09),transparent 65%);
+  opacity:0;transition:opacity .06s}
+
+/* Scene title */
+#scene-title{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  text-align:center;pointer-events:none;z-index:50;opacity:0;transition:opacity .8s}
+#scene-title.show{opacity:1}
+#sn{font-size:clamp(22px,4vw,42px);font-weight:200;letter-spacing:.25em;color:#fff}
+#ss{font-size:8px;letter-spacing:.3em;color:rgba(140,180,255,.35);margin-top:8px}
+
+/* Settings panel */
+#settings{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(0,1,14,.94);border:1px solid var(--line);
+  border-radius:8px;padding:24px 28px;z-index:200;
+  display:none;min-width:320px;backdrop-filter:blur(18px);
+}
+#settings.show{display:block}
+#settings h2{font-size:11px;letter-spacing:.3em;color:var(--teal);margin-bottom:18px;font-weight:400}
+.sg{margin-bottom:14px}
+.sg label{font-size:8px;letter-spacing:.15em;color:var(--dim);display:flex;justify-content:space-between;align-items:center}
+.sg input[type=range]{width:120px;accent-color:var(--teal)}
+.sg input[type=checkbox]{accent-color:var(--teal);width:14px;height:14px}
+.sg select{background:rgba(0,0,16,.9);color:var(--dim);border:1px solid var(--line);
+  font:8px 'Courier New',monospace;padding:4px 8px;border-radius:2px}
+.sg-title{font-size:9px;letter-spacing:.2em;color:rgba(80,130,255,.35);margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.close-btn{position:absolute;top:12px;right:14px;cursor:pointer;color:var(--dim);font-size:14px;background:none;border:none}
+
+/* Toolbar */
+#toolbar{
+  position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+  display:flex;gap:4px;align-items:center;pointer-events:all;
+  background:rgba(0,0,10,.82);border:1px solid var(--line);
+  padding:6px 11px;border-radius:4px;backdrop-filter:blur(14px);
+  flex-wrap:wrap;justify-content:center;max-width:90vw;
+  margin-bottom:70px;  /* lift above VR button */
+}
+.ctrl{display:flex;flex-direction:column;align-items:center;gap:3px;
+  font:7px 'Courier New',monospace;letter-spacing:.1em;color:rgba(80,130,255,.3)}
+input[type=range]{width:48px;accent-color:var(--teal);-webkit-appearance:none;appearance:none;
+  height:2px;background:rgba(80,140,255,.18);border-radius:1px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:7px;border-radius:50%;background:var(--teal);cursor:pointer}
+.vs{width:1px;height:16px;background:var(--line)}
+.tb{font:7.5px 'Courier New',monospace;letter-spacing:.1em;color:var(--dim);
+  background:transparent;border:1px solid var(--line);
+  padding:4px 9px;border-radius:2px;cursor:pointer;transition:all .12s}
+.tb:hover,.tb.on{color:var(--teal);border-color:rgba(78,205,196,.35)}
+select{background:rgba(0,0,12,.9);color:var(--dim);border:1px solid var(--line);
+  font:7.5px 'Courier New',monospace;padding:4px 6px;border-radius:2px;cursor:pointer}
+
+/* Scene nav */
+#scenenav{position:fixed;right:14px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:9px;z-index:20;pointer-events:all}
+.sdot{width:26px;height:26px;border-radius:50%;cursor:pointer;
+  border:1px solid var(--line);background:transparent;
+  display:flex;align-items:center;justify-content:center;
+  font:7px 'Courier New',monospace;color:var(--dim);
+  transition:all .2s;position:relative}
+.sdot:hover,.sdot.active{border-color:var(--teal);color:var(--teal);background:rgba(78,205,196,.06)}
+.sdot .tip{position:absolute;right:33px;white-space:nowrap;font:7px 'Courier New',monospace;
+  color:var(--dim);opacity:0;transition:opacity .18s;pointer-events:none}
+.sdot:hover .tip{opacity:1}
+
+/* Upload drop zone */
+#dropzone{
+  position:fixed;inset:0;z-index:150;
+  border:2px dashed rgba(78,205,196,.3);border-radius:8px;margin:12px;
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;
+  background:rgba(0,0,14,.88);
+}
+#dropzone.show{display:flex}
+#dropzone .dz-title{font-size:14px;letter-spacing:.3em;color:var(--teal)}
+#dropzone .dz-sub{font-size:9px;letter-spacing:.15em;color:rgba(80,130,255,.4);text-align:center;line-height:1.9}
+#dropzone .dz-btn{cursor:pointer;border:1px solid var(--teal);color:var(--teal);
+  font:9px 'Courier New',monospace;letter-spacing:.2em;padding:10px 24px;border-radius:2px;
+  background:rgba(78,205,196,.06);transition:all .15s}
+#dropzone .dz-btn:hover{background:rgba(78,205,196,.12)}
+
+/* Controller guide */
+#ctrl-guide{
+  position:fixed;left:14px;bottom:100px;z-index:20;
+  font:7.5px 'Courier New',monospace;color:rgba(80,130,255,.28);
+  line-height:2.2;pointer-events:none;
+}
+
+/* Audio bars */
+#abars{position:fixed;top:14px;left:50%;transform:translateX(-50%);
+  display:flex;gap:2px;align-items:flex-end;height:12px;
+  opacity:0;transition:opacity .5s;z-index:20;pointer-events:none}
+#abars.show{opacity:1}
+.abar{width:2px;background:var(--teal);border-radius:1px;min-height:2px;transition:height .05s}
+
+/* Fallback */
+#fallback{display:none;position:fixed;inset:0;z-index:400;background:#000;
+  align-items:center;justify-content:center;flex-direction:column;gap:20px}
+#fallback.show{display:flex}
+#fallback h2{color:var(--danger);font-size:18px;font-weight:300;letter-spacing:.1em}
+#fallback p{color:var(--dim);font-size:11px;max-width:400px;text-align:center;line-height:2}
+#fallback code{color:var(--teal)}
+</style>
+</head>
+<body>
+
+<!-- Intro -->
+<div id="intro">
+  <div class="ey">VBM UNIFIED ENGINE · ECS + GAUSSIAN SPLATS + WEBXR</div>
+  <div class="tt">RESONANCE<br>FIELD VR</div>
+  <div class="ts">ENTITY PHYSICS · VOLUMETRIC REALITY · 6DOF IMMERSION</div>
+  <div class="ipr"><div class="ipb" id="ibar"></div></div>
+  <div class="ist" id="istatus">INITIALISING</div>
+  <div class="isc" id="isplats"></div>
+  <div class="itp" id="itap">CLICK OR TAP · ENTER VR BELOW</div>
+</div>
+
+<!-- Drop zone for .ply upload -->
+<div id="dropzone">
+  <div class="dz-title">DROP YOUR .PLY FILE</div>
+  <div class="dz-sub">
+    Train with Luma AI, Polycam, or COLMAP + 3DGS<br>
+    Drag a .ply file anywhere on screen<br>
+    or use the button below
+  </div>
+  <label class="dz-btn">
+    CHOOSE FILE
+    <input type="file" id="ply-in" accept=".ply" style="display:none">
+  </label>
+  <button class="dz-btn" id="dz-cancel" style="margin-top:4px;border-color:var(--dim);color:var(--dim)">CANCEL</button>
+</div>
+
+<!-- Scene title -->
+<div id="scene-title"><div id="sn"></div><div id="ss"></div></div>
+
+<canvas id="c"></canvas>
+<div id="resflash"></div>
+
+<!-- VR Entry Button -->
+<div id="vr-btn-wrap">
+  <button id="vr-btn">
+    <span class="vr-icon">◉</span>
+    ENTER VR
+  </button>
+  <div id="vr-not-supported">
+    WebXR not available.<br>
+    Use Chrome on a Quest browser, or PC VR via SteamVR.<br>
+    <span style="color:rgba(80,130,255,.35)">Desktop mode continues below.</span>
+  </div>
+</div>
+
+<!-- Hex Face Panel (visible after VR entry) -->
+<div id="hex-face-panel">
+  <button id="hex-face-btn">⬡ HEX FACE</button>
+  <button id="mr-btn">◎ MIXED REALITY</button>
+  <div id="hex-status">TAP ⬡ TO MAP YOUR FACE</div>
+  <div id="crop-controls">
+    <div class="crop-row">ZOOM
+      <input type="range" id="crop-scale" min="0.3" max="1.0" step="0.05" value="0.7">
+    </div>
+    <div class="crop-row">VERT
+      <input type="range" id="crop-y" min="0.2" max="0.7" step="0.05" value="0.4">
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="scorebar">
+    <div class="sb">
+      <div class="sl">SCORE</div>
+      <div class="sv" id="h-score">0</div>
+      <div class="sv s" id="h-hi">HI 0</div>
+    </div>
+    <div class="sb" style="align-items:center">
+      <div class="sl">COMBO</div>
+      <div class="sv t" id="h-combo">×1</div>
+      <div id="combo-tr"><div id="combo-fi"></div></div>
+    </div>
+    <div class="sb" style="align-items:flex-end">
+      <div class="sl">LIVES</div>
+      <div id="lives"><div class="lp" id="lp0"></div><div class="lp" id="lp1"></div><div class="lp" id="lp2"></div></div>
+      <div class="sv s" id="h-cas" style="margin-top:3px">cascades 0</div>
+    </div>
+  </div>
+
+  <div id="stats-tr">
+    <div class="st">ENGINE <b>UNIFIED+XR</b></div>
+    <div class="st">SPLATS <b id="h-sp">—</b></div>
+    <div class="st">ENTITIES <b id="h-ent">—</b></div>
+    <div class="st">FPS <b id="h-fps">—</b></div>
+    <div class="st">VR <b id="h-vr">STANDBY</b></div>
+  </div>
+
+  <!-- Audio bars -->
+  <div id="abars">
+    <div class="abar" id="ab0"></div><div class="abar" id="ab1"></div>
+    <div class="abar" id="ab2"></div><div class="abar" id="ab3"></div>
+    <div class="abar" id="ab4"></div><div class="abar" id="ab5"></div>
+    <div class="abar" id="ab6"></div><div class="abar" id="ab7"></div>
+  </div>
+
+  <!-- Scene nav -->
+  <div id="scenenav">
+    <div class="sdot active" data-s="artifact">⬡<div class="tip">ARTIFACT</div></div>
+    <div class="sdot" data-s="cathedral">✦<div class="tip">CATHEDRAL</div></div>
+    <div class="sdot" data-s="cosmos">◎<div class="tip">COSMOS</div></div>
+    <div class="sdot" data-s="upload" id="upload-dot">⬆<div class="tip">UPLOAD SCENE</div></div>
+  </div>
+
+  <!-- VBM wheel -->
+  <canvas id="wh" width="72" height="72"></canvas>
+
+  <!-- Field energy -->
+  <div id="fb"><div id="ft"><div id="ff"></div></div><div class="fl">FIELD ENERGY</div></div>
+
+  <!-- Controller guide (shown in VR) -->
+  <div id="ctrl-guide">
+    TRIGGER · inject energy<br>
+    GRIP · blast field<br>
+    THUMBSTICK L/R · snap turn<br>
+    PINCH (hands) · inject<br>
+    MENU · settings<br>
+    F · hex face toggle<br>
+    M · mixed reality
+  </div>
+
+  <!-- Toolbar -->
+  <div id="toolbar">
+    <div class="ctrl">BLOOM<input type="range" id="sl-bloom" min="0" max="5" step=".1" value="1.8"></div>
+    <div class="ctrl">GRAIN<input type="range" id="sl-grain" min="0" max=".05" step=".001" value="0.018"></div>
+    <div class="ctrl">SAT<input type="range" id="sl-sat" min=".5" max="2.8" step=".05" value="1.7"></div>
+    <div class="ctrl">EXP<input type="range" id="sl-exp" min=".3" max="3" step=".05" value="1.2"></div>
+    <div class="ctrl">SCALE<input type="range" id="sl-sc" min=".15" max="3" step=".05" value="1.0"></div>
+    <div class="ctrl">SPLATS
+      <select id="sl-splats">
+        <option value="400000">400k</option>
+        <option value="600000">600k</option>
+        <option value="800000" selected>800k</option>
+        <option value="1000000">1M</option>
+      </select>
+    </div>
+    <div class="vs"></div>
+    <button class="tb on" id="btn-spin">⟳ AUTO</button>
+    <button class="tb" id="btn-audio">♪ AUDIO</button>
+    <button class="tb" id="btn-blast">⚡ BLAST</button>
+    <button class="tb" id="btn-settings">⚙ VR CFG</button>
+  </div>
+</div>
+
+<!-- VR Settings Panel -->
+<div id="settings">
+  <button class="close-btn" id="settings-close">✕</button>
+  <h2>VR COMFORT SETTINGS</h2>
+
+  <div class="sg-title">LOCOMOTION</div>
+  <div class="sg"><label>Snap turn<input type="checkbox" id="cfg-snap" checked></label></div>
+  <div class="sg"><label>Vignette on move<input type="checkbox" id="cfg-vig" checked></label></div>
+  <div class="sg"><label>Snap angle
+    <select id="cfg-snap-ang">
+      <option value="30">30°</option>
+      <option value="45" selected>45°</option>
+      <option value="90">90°</option>
+    </select>
+  </label></div>
+
+  <div class="sg-title">RENDERING</div>
+  <div class="sg"><label>World scale (larger = more immersive)
+    <input type="range" id="cfg-scale" min="1" max="5" step=".5" value="2.5">
+  </label></div>
+  <div class="sg"><label>Reduce bloom in VR<input type="checkbox" id="cfg-bloom" checked></label></div>
+  <div class="sg"><label>Splat count in VR
+    <select id="cfg-splats-vr">
+      <option value="400000">400k (Quest 2)</option>
+      <option value="600000" selected>600k (Quest 3)</option>
+      <option value="800000">800k (PC VR)</option>
+    </select>
+  </label></div>
+
+  <div class="sg-title">AUDIO</div>
+  <div class="sg"><label>Spatial 3D audio<input type="checkbox" id="cfg-spatial" checked></label></div>
+  <div class="sg"><label>Haptic feedback<input type="checkbox" id="cfg-haptic" checked></label></div>
+</div>
+
+<!-- Score pop -->
+<div id="pop"></div>
+
+<!-- Fallback -->
+<div id="fallback">
+  <h2>WebGPU unavailable</h2>
+  <p>Requires <strong>Chrome 113+</strong> with hardware acceleration.<br><br>
+  <code>chrome://settings → System → Hardware acceleration</code></p>
+</div>
+
+<script type="module">
+import { VBMUnifiedEngine }                        from './vbm-unified.js'
+import { enterVR, VBMXRSession }                   from './vbm-xr.js'
+import { HexPixelEngine, XRCameraSource }           from './vbm-hex-pixel.js'
+
+// ── Canvas ─────────────────────────────────────────────────────
+const canvas = document.getElementById('c')
+const dpr    = () => Math.min(devicePixelRatio, 2)
+function resize(){
+  const d=dpr()
+  canvas.width =(innerWidth *d)|0; canvas.height=(innerHeight*d)|0
+  canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px'
+}
+resize(); window.addEventListener('resize', resize)
+
+// ── State ──────────────────────────────────────────────────────
+let engine, audioOn=false, currentScene='artifact', xrSession=null
+let peakCombo=1, cascadeCount=0
+let hexEngine=null, xrCamSrc=null, hexFaceOn=false, mrMode=false
+
+const SCENES={
+  artifact:  {name:'ALIEN ARTIFACT',  sub:'VBM DOUBLING CIRCUIT · 6 INTERLOCKING TORI'},
+  cathedral: {name:'VBM CATHEDRAL',   sub:'SACRED GEOMETRY · VOLUMETRIC LIGHT'},
+  cosmos:    {name:'VBM COSMOS',      sub:'GALAXY ARMS · DOUBLING CIRCUIT SPIRALS'},
+}
+
+// ── Loading UI ─────────────────────────────────────────────────
+function setP(p,m){document.getElementById('ibar').style.width=p+'%';document.getElementById('istatus').textContent=m}
+function setSplats(n){
+  document.getElementById('isplats').textContent=`${n.toLocaleString()} GAUSSIANS`
+  document.getElementById('h-sp').textContent=n.toLocaleString()
+}
+
+// ── VBM Wheel ──────────────────────────────────────────────────
+const wh=document.getElementById('wh'), whCtx=wh.getContext('2d')
+function drawWheel(t){
+  const ctx=whCtx,w=72,cx=36,cy=36,R=25
+  ctx.clearRect(0,0,w,w)
+  const seq=[1,2,4,8,7,5]
+  for(let i=0;i<6;i++){
+    const a=(i/6)*Math.PI*2-Math.PI/2+t*.08
+    const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R
+    const h=40+20*Math.sin(t+i)
+    ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2)
+    ctx.fillStyle=`hsla(${h},80%,60%,.7)`;ctx.fill()
+    ctx.font='5.5px Courier New';ctx.fillStyle=`hsla(${h},80%,70%,.9)`
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(seq[i],x,y)
+    if(i<5){
+      const a2=((i+1)/6)*Math.PI*2-Math.PI/2+t*.08
+      ctx.beginPath();ctx.moveTo(x,y)
+      ctx.lineTo(cx+Math.cos(a2)*R,cy+Math.sin(a2)*R)
+      ctx.strokeStyle=`hsla(${h},80%,60%,.2)`;ctx.lineWidth=.8;ctx.stroke()
+    }
+  }
+  for(let i=0;i<3;i++){
+    const a=(i/3)*Math.PI*2-Math.PI/2-t*.05
+    const x=cx+Math.cos(a)*12,y=cy+Math.sin(a)*12
+    ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2)
+    ctx.strokeStyle='rgba(78,205,196,.75)';ctx.lineWidth=.9;ctx.stroke()
+    ctx.fillStyle='rgba(78,205,196,.12)';ctx.fill()
+    ctx.font='5.5px Courier New';ctx.fillStyle='rgba(78,205,196,.9)'
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText([3,6,9][i],x,y)
+  }
+}
+
+// ── UI helpers ─────────────────────────────────────────────────
+const pop=document.getElementById('pop'); let popT
+function showPop(txt,col='var(--gold)'){
+  clearTimeout(popT);pop.classList.remove('show');void pop.offsetWidth
+  pop.textContent=txt;pop.style.color=col;pop.classList.add('show')
+  popT=setTimeout(()=>pop.classList.remove('show'),720)
+}
+const flash=document.getElementById('resflash');let flashT
+function doFlash(s=.1){flash.style.opacity=s;clearTimeout(flashT);flashT=setTimeout(()=>flash.style.opacity='0',100)}
+
+let titleT
+function showTitle(sc){
+  const el=document.getElementById('scene-title');clearTimeout(titleT)
+  document.getElementById('sn').textContent=sc.name
+  document.getElementById('ss').textContent=sc.sub
+  el.classList.add('show');titleT=setTimeout(()=>el.classList.remove('show'),3200)
+}
+
+function updateLives(){
+  const lives=engine?.gameState?.lives??3
+  for(let i=0;i<3;i++)document.getElementById(`lp${i}`)?.classList.toggle('dead',i>=lives)
+}
+
+// ── HUD loop ───────────────────────────────────────────────────
+let _t=0
+function hudLoop(dt){
+  _t+=dt;drawWheel(_t)
+  if(!engine)return
+  const gs=engine.gameState; if(!gs)return
+  let total=0,cnt=0
+  engine.world?.components.each('Energy',(id,e)=>{total+=e.charge;cnt++})
+  document.getElementById('ff').style.width=(cnt?total/cnt*100:0).toFixed(1)+'%'
+  if(gs.cfg){
+    const cf=Math.max(0,gs.comboTimer/gs.cfg.comboWindow)
+    document.getElementById('combo-fi').style.width=(cf*100).toFixed(1)+'%'
+  }
+  updateLives()
+  if(engine._analyser){
+    const bins=engine._analyser.read()
+    for(let i=0;i<8;i++){
+      const b=document.getElementById('ab'+i)
+      if(b)b.style.height=Math.max(2,bins[i]*12)+'px'
+    }
+  }
+}
+
+// ── Init engine ────────────────────────────────────────────────
+async function init(){
+  try{
+    setP(5,'REQUESTING GPU')
+    engine=await VBMUnifiedEngine.create(canvas,{
+      rings:4,scene:'artifact',splatCount:800_000,
+      cameraConfig:{theta:.3,phi:1.1,dist:3.5,target:[0,0,0]}
+    })
+    setP(80,'COMPILING SHADERS')
+    await new Promise(r=>setTimeout(r,0))
+    setSplats(engine._splatCount??0)
+    setP(100,'READY')
+
+    // Engine callbacks
+    engine.onScoreChange=({score,delta,combo})=>{
+      document.getElementById('h-score').textContent=score.toLocaleString()
+      document.getElementById('h-combo').textContent=`×${combo}`
+      if(combo>peakCombo)peakCombo=combo
+      if(delta>0)showPop(`${combo>1?`×${combo} `:''}+${delta.toLocaleString()}`,combo>=8?'var(--teal)':combo>=4?'var(--gold)':'var(--dim)')
+    }
+    engine.onResonance=()=>doFlash(.08)
+    engine.onCascade=({combo})=>{cascadeCount++;document.getElementById('h-cas').textContent=`cascades ${cascadeCount}`;doFlash(.13)}
+    engine.onFPS=fps=>document.getElementById('h-fps').textContent=fps
+    engine.onEntityCount=n=>document.getElementById('h-ent').textContent=n
+    engine.onGameOver=({victory})=>showPop(victory?'RESONANCE ACHIEVED':'FIELD COLLAPSED',victory?'var(--teal)':'var(--danger)')
+    document.getElementById('h-hi').textContent=`HI ${engine.gameState?.highScore?.toLocaleString()??0}`
+
+    // HUD render loop
+    let last=0
+    const loop=ts=>{requestAnimationFrame(loop);hudLoop(Math.min((ts-last)/1000,.05));last=ts}
+    requestAnimationFrame(loop)
+    engine.start()
+
+    // VR availability check
+    const vrSupported=await VBMXRSession.isSupported()
+    if(!vrSupported){
+      document.getElementById('vr-not-supported').classList.add('show')
+      document.getElementById('vr-btn').style.opacity='.4'
+      document.getElementById('vr-btn').style.pointerEvents='none'
+    }
+
+    // Show intro tap
+    await new Promise(r=>setTimeout(r,300))
+    document.getElementById('itap').classList.add('show')
+    const dismiss=async()=>{
+      document.getElementById('intro').classList.add('gone')
+      engine.gameState?.startGame()
+      showTitle(SCENES.artifact)
+      if(!audioOn)await toggleAudio()
+    }
+    document.getElementById('intro').addEventListener('click',dismiss,{once:true})
+    setTimeout(dismiss,5000)
+
+  }catch(err){
+    console.error(err)
+    document.getElementById('fallback').classList.add('show')
+    document.getElementById('intro').classList.add('gone')
+  }
+}
+
+// ── VR entry ───────────────────────────────────────────────────
+document.getElementById('vr-btn').addEventListener('click', async()=>{
+  const btn=document.getElementById('vr-btn')
+  if(xrSession){ await xrSession.exit(); return }
+  try{
+    const vrScale  = +document.getElementById('cfg-scale').value
+    const vrSplats = +document.getElementById('cfg-splats-vr').value
+
+    if(!audioOn) await toggleAudio()
+    if(vrSplats !== engine._splatCount) await engine.switchScene(currentScene, vrSplats)
+
+    btn.textContent='◉  CONNECTING...'
+
+    xrSession = await enterVR(engine,
+      ()=>{
+        btn.textContent='⏹ EXIT VR'
+        btn.classList.add('active')
+        document.getElementById('h-vr').textContent = xrSession?.isMR ? 'MIXED REALITY' : 'ACTIVE'
+        document.getElementById('ctrl-guide').style.opacity='1'
+        // Show hex face panel after entry
+        document.getElementById('hex-face-panel').classList.add('show')
+        // Show MR button only if AR is available
+        VBMXRSession.isMRSupported().then(ok=>{
+          document.getElementById('mr-btn').style.display = ok ? 'block' : 'none'
+        })
+        if(xrSession){
+          xrSession.settings.scaleFactor      = vrScale
+          xrSession.settings.vignetteOnMove   = document.getElementById('cfg-vig').checked
+          xrSession.settings.snapTurn         = document.getElementById('cfg-snap').checked
+        }
+      },
+      ()=>{
+        btn.innerHTML='<span class="vr-icon">◉</span> ENTER VR'
+        btn.classList.remove('active')
+        document.getElementById('h-vr').textContent='STANDBY'
+        document.getElementById('ctrl-guide').style.opacity='0'
+        document.getElementById('hex-face-panel').classList.remove('show')
+        document.getElementById('hex-status').textContent='TAP ⬡ TO MAP YOUR FACE'
+        document.getElementById('crop-controls').classList.remove('show')
+        // Tear down hex engine
+        if(hexFaceOn) _teardownHexFace()
+        xrSession=null; mrMode=false
+      },
+      mrMode
+    )
+  }catch(err){
+    console.error('VR entry failed:',err)
+    btn.innerHTML='<span class="vr-icon">◉</span> ENTER VR'
+    showPop('VR ERROR: '+err.message,'var(--danger)')
+  }
+})
+
+// ── Hex Face toggle ────────────────────────────────────────────
+document.getElementById('hex-face-btn').addEventListener('click', async()=>{
+  if(!xrSession){ showPop('ENTER VR FIRST','var(--dim)'); return }
+  hexFaceOn ? _teardownHexFace() : await _setupHexFace()
+})
+
+async function _setupHexFace(){
+  hexFaceOn=true
+  const btn=document.getElementById('hex-face-btn')
+  btn.textContent='⬡ BUILDING...'
+  btn.classList.add('on')
+  document.getElementById('hex-status').textContent='BUILDING HEX GRID...'
+
+  // Build HexPixelEngine on the same canvas
+  // Use lower ring count in VR for performance (rings=32 = ~3k cells × 60 splats = 186k Gaussians)
+  hexEngine = await HexPixelEngine.create(canvas, 32, 60)
+
+  // Create XR camera source
+  xrCamSrc = new XRCameraSource()
+
+  // Try to use XR camera — fall back to webcam if unavailable
+  if(xrSession?.cameraAvailable){
+    document.getElementById('hex-status').textContent='XR CAMERA READY · YOUR FACE = FLOWER OF LIFE'
+  } else {
+    document.getElementById('hex-status').textContent='INITIALISING WEBCAM FALLBACK...'
+    const ok = await xrCamSrc.initFallback()
+    if(ok){
+      document.getElementById('hex-status').textContent='WEBCAM ACTIVE · YOUR FACE = FLOWER OF LIFE'
+    } else {
+      document.getElementById('hex-status').textContent='NO CAMERA · GENERATIVE MODE'
+    }
+  }
+
+  hexEngine.setSource(xrCamSrc)
+  hexEngine.blendMode = 0.3   // mostly photo, slight VBM tint
+  hexEngine.glowPower = 3.0
+  hexEngine.start()
+
+  // Wire into XR session for camera frame updates
+  if(xrSession) xrSession.enableHexFace(hexEngine)
+
+  // Show crop controls
+  document.getElementById('crop-controls').classList.add('show')
+  btn.textContent='⬡ HEX FACE ON'
+
+  showPop('HEX FACE ACTIVE','var(--teal)')
+}
+
+function _teardownHexFace(){
+  hexFaceOn=false
+  if(xrSession) xrSession.disableHexFace()
+  hexEngine?.stop()
+  xrCamSrc?.stop()
+  hexEngine=null; xrCamSrc=null
+  const btn=document.getElementById('hex-face-btn')
+  btn.textContent='⬡ HEX FACE'
+  btn.classList.remove('on')
+  document.getElementById('crop-controls').classList.remove('show')
+  document.getElementById('hex-status').textContent='TAP ⬡ TO MAP YOUR FACE'
+}
+
+// ── MR toggle (Mixed Reality — Quest 3 pass-through) ──────────
+document.getElementById('mr-btn').addEventListener('click',()=>{
+  mrMode=!mrMode
+  document.getElementById('mr-btn').classList.toggle('on',mrMode)
+  document.getElementById('mr-btn').textContent = mrMode ? '◎ MR ON' : '◎ MIXED REALITY'
+  showPop(mrMode?'MIXED REALITY MODE · RE-ENTER VR':'VR MODE · RE-ENTER VR','var(--teal)')
+})
+
+// ── Crop controls → XRCameraSource ────────────────────────────
+document.getElementById('crop-scale').addEventListener('input',e=>{
+  if(xrCamSrc) xrCamSrc._faceScale = +e.target.value
+})
+document.getElementById('crop-y').addEventListener('input',e=>{
+  if(xrCamSrc) xrCamSrc._faceY = +e.target.value
+})
+
+// ── Audio ──────────────────────────────────────────────────────
+async function toggleAudio(){
+  if(!audioOn){
+    await engine.initAudio()
+    audioOn=true
+    document.getElementById('btn-audio').classList.add('on')
+    document.getElementById('btn-audio').textContent='♪ MUTE'
+    document.getElementById('abars').classList.add('show')
+  }else{
+    audioOn=false
+    engine._audio?.fadeOut()
+    document.getElementById('btn-audio').classList.remove('on')
+    document.getElementById('btn-audio').textContent='♪ AUDIO'
+    document.getElementById('abars').classList.remove('show')
+  }
+}
+
+// ── Scene switching ────────────────────────────────────────────
+async function switchScene(name,n){
+  if(name==='upload'){document.getElementById('dropzone').classList.add('show');return}
+  currentScene=name
+  document.querySelectorAll('.sdot').forEach(d=>d.classList.toggle('active',d.dataset.s===name))
+  await engine.switchScene(name,n||800_000)
+  setSplats(engine._splatCount??0)
+  showTitle(SCENES[name]??{name:name.toUpperCase(),sub:''})
+}
+
+// ── PLY upload ─────────────────────────────────────────────────
+document.getElementById('ply-in').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return
+  document.getElementById('dropzone').classList.remove('show')
+  setP(10,'PARSING PLY');document.getElementById('intro').classList.remove('gone')
+  document.getElementById('intro').style.opacity='1'
+  document.getElementById('intro').style.pointerEvents='all'
+  try{
+    await engine.loadPLYFile(f)
+    setSplats(engine._splatCount??0)
+    setP(100,'READY');await new Promise(r=>setTimeout(r,500))
+    document.getElementById('intro').classList.add('gone')
+    showTitle({name:f.name.replace('.ply','').toUpperCase(),sub:'REAL CAPTURED SCENE · PLY'})
+  }catch(err){console.error(err);setP(100,'PARSE ERROR')}
+})
+
+canvas.addEventListener('dragover',e=>e.preventDefault())
+canvas.addEventListener('drop',e=>{
+  e.preventDefault()
+  const f=e.dataTransfer.files[0]
+  if(f?.name.endsWith('.ply')){
+    document.getElementById('dropzone').classList.add('show')
+    document.getElementById('ply-in').dispatchEvent(Object.assign(new Event('change'),{target:{files:[f]}}))
+  }
+})
+
+// ── Controls ───────────────────────────────────────────────────
+document.getElementById('sl-bloom').addEventListener('input',e=>{if(engine)engine.bloom=+e.target.value})
+document.getElementById('sl-grain').addEventListener('input',e=>{if(engine)engine.grain=+e.target.value})
+document.getElementById('sl-sat').addEventListener('input',e=>{if(engine)engine.sat=+e.target.value})
+document.getElementById('sl-exp').addEventListener('input',e=>{if(engine)engine.exposure=+e.target.value})
+document.getElementById('sl-sc').addEventListener('input',e=>{if(engine)engine.splatScale=+e.target.value})
+
+document.getElementById('btn-spin').addEventListener('click',e=>{
+  const on=!engine.camera.autoSpin;engine.autoSpin=on
+  e.target.classList.toggle('on',on);e.target.textContent=on?'⟳ AUTO':'⟳ MANUAL'
+})
+document.getElementById('btn-audio').addEventListener('click',toggleAudio)
+document.getElementById('btn-blast').addEventListener('click',()=>{engine.injectEnergyAll(.6);doFlash(.16);showPop('BLAST!','var(--teal)')})
+document.getElementById('btn-settings').addEventListener('click',()=>document.getElementById('settings').classList.toggle('show'))
+document.getElementById('settings-close').addEventListener('click',()=>document.getElementById('settings').classList.remove('show'))
+document.getElementById('dz-cancel').addEventListener('click',()=>document.getElementById('dropzone').classList.remove('show'))
+
+document.querySelectorAll('.sdot').forEach(dot=>{
+  dot.addEventListener('click',async()=>{
+    const s=dot.dataset.s,n=+document.getElementById('sl-splats').value
+    await switchScene(s,n)
+  })
+})
+
+// Keyboard
+window.addEventListener('keydown',e=>{
+  if(e.key==='1')switchScene('artifact')
+  if(e.key==='2')switchScene('cathedral')
+  if(e.key==='3')switchScene('cosmos')
+  if(e.key==='4'){document.getElementById('dropzone').classList.add('show')}
+  if(e.key===' '){e.preventDefault();document.getElementById('btn-spin').click()}
+  if(e.key.toLowerCase()==='a')toggleAudio()
+  if(e.key.toLowerCase()==='e'){engine.injectEnergyAll(.5);doFlash(.13)}
+  if(e.key.toLowerCase()==='v')document.getElementById('vr-btn').click()
+  if(e.key.toLowerCase()==='f')document.getElementById('hex-face-btn').click()
+  if(e.key.toLowerCase()==='m')document.getElementById('mr-btn').click()
+  if(e.key==='Escape'){
+    document.getElementById('settings').classList.remove('show')
+    document.getElementById('dropzone').classList.remove('show')
+  }
+})
+
+init()
+</script>
+</body>
+</html>
